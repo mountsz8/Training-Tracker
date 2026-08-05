@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>controle_treinamentos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#FF0033">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Treinamentos">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- Logo Entrance Animation -->
+<div class="logo-entrance" id="logo-entrance">
+  <img src="logo.png" alt="" class="logo-entrance-img">
+</div>
+
+<!-- Login Screen -->
+<div class="login-overlay" id="login-screen">
+  <div class="login-box">
+    <div class="login-brand">
+      <img src="logo.png" alt="Logo" class="login-logo">
+      <h1>Central de Treinamentos</h1>
+      <p>Central de Treinamentos</p>
+    </div>
+    <div id="login-form">
+      <!-- Dummy fields pra enganar o autocomplete do browser -->
+      <input type="text" style="position:absolute;left:-9999px;opacity:0;" autocomplete="username">
+      <input type="password" style="position:absolute;left:-9999px;opacity:0;" autocomplete="current-password">
+
+      <div class="login-field">
+        <label>Matrícula</label>
+        <input type="text" id="login-user" placeholder="Sua matrícula" autocomplete="one-time-code" inputmode="numeric">
+      </div>
+      <div class="login-field">
+        <label>Senha</label>
+        <input type="password" id="login-pass" placeholder="Sua senha" autocomplete="one-time-code">
+      </div>
+      <div id="login-error" class="login-error" style="display:none;"></div>
+      <button class="btn-primary login-btn" id="login-btn">Entrar</button>
+      <div class="login-switch">Não tem conta? <a href="#" id="show-create-account">Criar conta</a></div>
+    </div>
+    <div id="create-account-form" style="display:none;">
+      <div class="login-field">
+        <label>Matrícula</label>
+        <input type="text" id="create-mat" placeholder="Sua matrícula" autocomplete="one-time-code" inputmode="numeric">
+      </div>
+      <div class="login-field">
+        <label>Senha</label>
+        <input type="password" id="create-pass" placeholder="Crie uma senha" autocomplete="one-time-code">
+      </div>
+      <div class="login-field">
+        <label>Confirmar Senha</label>
+        <input type="password" id="create-pass-confirm" placeholder="Confirme a senha" autocomplete="one-time-code">
+      </div>
+      <div id="create-error" class="login-error" style="display:none;"></div>
+      <div id="create-success" class="login-success" style="display:none;"></div>
+      <button class="btn-primary login-btn" id="create-btn">Criar Conta</button>
+      <div class="login-switch">Já tem conta? <a href="#" id="show-login">Fazer login</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- Header -->
+<header>
+  <div class="brand">
+    <img src="logo.png" alt="Logo" class="app-logo">
+    <div>
+      <h1>Central de Treinamentos</h1>
+      <p>Central de Treinamentos</p>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="btn-admin" id="add-colab-open" type="button">+ Novo Colaborador</button>
+    <button class="btn-admin" id="btn-add-treino" type="button">+ Novo Treinamento</button>
+    <button class="btn-admin" id="btn-batch" type="button">📋 Em Lote</button>
+    <button class="btn-admin" id="btn-dashboard" type="button">📊 Dashboard</button>
+    <div class="searchbox">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8a8a87" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="search" type="text" placeholder="Buscar colaborador...">
+    </div>
+    <button class="theme-toggle" id="theme-toggle" title="Alternar tema" type="button">🌙</button>
+
+    <button class="btn-admin" id="btn-backup" type="button">💾 Backup</button>
+    <button class="btn-admin btn-logout" id="btn-logout" type="button" title="Sair">⏻ Sair</button>
+  </div>
+</header>
+
+<!-- Connection Indicator -->
+<div class="conn-badge" id="conn-badge"><span class="conn-dot"></span> <span id="conn-text">Conectando...</span></div>
+
+<main>
+  <div class="stats" id="stats"></div>
+
+  <div class="toolbar-actions" id="toolbar-top">
+    <button class="btn-admin" id="btn-toggle-expired" type="button">Recolher vencidos</button>
+  </div>
+
+  <div class="panel" id="priority-panel">
+    <div class="panel-head" id="priority-panel-head">
+      <h2>⚠ Atenção necessária — vencidos e vencendo em até 60 dias</h2>
+    </div>
+    <div class="panel-body" id="priority"></div>
+  </div>
+
+  <div class="toolbar-actions" id="toolbar-sectors">
+    <button class="btn-admin" id="btn-expand-all" type="button">Expandir todos</button>
+    <button class="btn-admin" id="btn-collapse-all" type="button">Recolher todos</button>
+  </div>
+
+  <div id="col-list"></div>
+  <div class="no-results" id="no-results" style="display:none;">Nenhum colaborador encontrado.</div>
+</main>
+
+<!-- Modal: Novo Colaborador -->
+<div class="modal-overlay" id="modal-colab">
+  <div class="modal-content">
+    <h3>Cadastrar Colaborador</h3>
+    <div class="field"><label>Nome Completo</label><input type="text" id="add-colab-nome" placeholder="Ex: João da Silva"></div>
+    <div class="form-grid">
+      <div class="field"><label>Matrícula</label><input type="text" id="add-colab-mat" placeholder="Ex: 12345"></div>
+      <div class="field"><label>Data de Admissão</label><input type="text" id="add-colab-adm" class="date-mask" placeholder="dd/mm/20aa" maxlength="10"></div>
+    </div>
+    <div class="field"><label>Setor</label><div class="autocomplete-wrap" id="add-colab-setor-wrap"></div></div>
+    <div class="form-actions">
+      <button class="btn-primary" id="btn-save-colab">Cadastrar</button>
+      <button class="btn-ghost" id="btn-cancel-colab">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Novo Treinamento -->
+<div class="modal-overlay" id="modal-treino">
+  <div class="modal-content">
+    <h3>Cadastrar Treinamento</h3>
+    <div class="field"><label>Nome do Treinamento (Ex: NR-35)</label><input type="text" id="add-treino-nome"></div>
+    <div class="field"><label>Validade Padrão (Meses)</label><input type="number" id="add-treino-meses" value="12" min="1"></div>
+    <div class="form-actions">
+      <button class="btn-primary" id="btn-save-treino">Cadastrar</button>
+      <button class="btn-ghost" id="btn-cancel-treino">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Banco de Treinamentos -->
+<div class="modal-overlay" id="modal-catalogo">
+  <div class="modal-content" style="width:520px;">
+    <h3>🗄 Banco de Treinamentos</h3>
+    <div class="catalogo-list" id="catalogo-list"></div>
+    <div class="form-actions">
+      <button class="btn-primary" id="catalogo-save">Salvar Alterações</button>
+      <button class="btn-ghost" id="btn-cancel-catalogo">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Confirmação -->
+<div class="modal-overlay" id="modal-confirm">
+  <div class="modal-content" style="width:380px;">
+    <h3 id="confirm-title">Confirmar ação</h3>
+    <p id="confirm-msg" style="color:var(--ink); font-size:14px; line-height:1.5; margin:0 0 18px;"></p>
+    <div class="form-actions">
+      <button class="btn-primary" id="confirm-yes" style="background:var(--red);">Confirmar</button>
+      <button class="btn-ghost" id="btn-cancel-confirm">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Editar Colaborador -->
+<div class="modal-overlay" id="modal-edit-colab">
+  <div class="modal-content">
+    <h3>Editar Colaborador</h3>
+    <p class="modal-note">Atualize os dados sem perder o histórico de treinamentos.</p>
+    <div class="field"><label>Nome Completo</label><input type="text" id="edit-colab-nome" placeholder="Ex: João da Silva"></div>
+    <div class="form-grid">
+      <div class="field"><label>Matrícula</label><input type="text" id="edit-colab-mat" placeholder="Ex: 12345"></div>
+      <div class="field"><label>Data de Admissão</label><input type="text" id="edit-colab-adm" class="date-mask" placeholder="dd/mm/20aa" maxlength="10"></div>
+    </div>
+    <div class="field"><label>Setor</label><div class="autocomplete-wrap" id="edit-colab-setor-wrap"></div></div>
+    <div class="field"><label>Observações</label><textarea id="edit-colab-observacoes" placeholder="Anotações importantes sobre este colaborador..."></textarea></div>
+    <div class="form-actions">
+      <button class="btn-primary" id="edit-colab-save">Salvar Alterações</button>
+      <button class="btn-ghost" id="edit-colab-cancel">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Requisitos -->
+<div class="modal-overlay" id="modal-requisitos">
+  <div class="modal-content">
+    <h3 id="req-title">Requisitos</h3>
+    <p class="modal-note">Selecione os treinamentos obrigatórios marcando as opções abaixo.</p>
+    <div class="field"><label>Filtrar treinamento</label><input type="text" id="req-filter" placeholder="Digite para filtrar..."></div>
+    <div class="req-list" id="req-list"></div>
+    <div class="form-actions">
+      <button class="btn-primary" id="req-save">Salvar Requisitos</button>
+      <button class="btn-ghost" id="req-cancel">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Renovar Treinamento -->
+<div class="modal-overlay" id="modal-renovar">
+  <div class="modal-content" style="width:480px;">
+    <h3 id="renovar-title">Renovar Treinamento</h3>
+    <input type="hidden" id="renovar-col-id">
+    <input type="hidden" id="renovar-treino-id">
+    <div class="field"><label>Treinamento</label><select id="renovar-treino"></select></div>
+    <div id="renovar-extra"></div>
+    <div class="form-grid">
+      <div class="field"><label>Data de Realização</label><input type="text" id="renovar-data" class="date-mask" placeholder="dd/mm/20aa" maxlength="10"></div>
+      <div class="field"><label>Validade (meses)</label><input type="number" id="renovar-meses" min="1"></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn-primary" id="renovar-save">Salvar Renovação</button>
+      <button class="btn-ghost" id="btn-cancel-renovar">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Adicionar Treinamento -->
+<div class="modal-overlay" id="modal-add-treino">
+  <div class="modal-content" style="width:480px;">
+    <h3 id="add-treino-title">Adicionar Treinamento</h3>
+    <input type="hidden" id="add-treino-col-id">
+    <div class="field"><label>Selecione o Treinamento</label><select id="add-treino-sel"></select></div>
+    <div id="add-treino-extra"></div>
+    <div class="form-grid">
+      <div class="field"><label>Data de Realização</label><input type="text" id="add-treino-data" class="date-mask" placeholder="dd/mm/20aa" maxlength="10"></div>
+      <div class="field"><label>Validade (meses)</label><input type="number" id="add-treino-meses" min="1"></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn-primary" id="add-treino-save">Salvar</button>
+      <button class="btn-ghost" id="btn-cancel-add-treino">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Transferir Setor -->
+<div class="modal-overlay" id="modal-transfer">
+  <div class="modal-content" style="width:420px;">
+    <h3 id="transfer-title">Transferir Setor</h3>
+    <input type="hidden" id="transfer-col-id">
+    <div class="field"><label>Setor Atual</label><input type="text" id="transfer-setor-atual" readonly style="opacity:.6;"></div>
+    <div class="field"><label>Novo Setor</label><div class="autocomplete-wrap" id="transfer-setor-wrap"></div></div>
+    <div class="form-actions">
+      <button class="btn-primary" id="transfer-save">Transferir</button>
+      <button class="btn-ghost" id="btn-cancel-transfer">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Vencimentos Ignorados -->
+<div class="modal-overlay" id="modal-ignored">
+  <div class="modal-content" style="width:560px;">
+    <h3>🔕 Vencimentos Ignorados</h3>
+    <p class="modal-note">Estes vencimentos foram marcados como "ignorados" e não aparecem no painel de prioridade.</p>
+    <div class="ignored-list" id="ignored-list"></div>
+    <div class="form-actions"><button class="btn-ghost" id="btn-cancel-ignored">Fechar</button></div>
+  </div>
+</div>
+
+<!-- Modal: Novos Colaboradores -->
+<div class="modal-overlay" id="modal-novos">
+  <div class="modal-content" style="width:520px;">
+    <h3>✨ Novos Colaboradores</h3>
+    <p class="modal-note">Colaboradores adicionados recentemente ao sistema.</p>
+    <div id="novos-list" style="max-height:400px;overflow-y:auto;"></div>
+    <div class="form-actions"><button class="btn-ghost" id="btn-cancel-novos">Fechar</button></div>
+  </div>
+</div>
+
+<!-- Modal: Backup -->
+<div class="modal-overlay" id="modal-backup">
+  <div class="modal-content" style="width:560px;">
+    <h3>💾 Backup e Restauração</h3>
+    <p class="modal-note">Backups são salvos automaticamente a cada alteração. Os últimos 10 são mantidos.</p>
+    <div id="backup-list" class="backup-list"></div>
+    <div class="form-actions"><button class="btn-ghost" id="btn-cancel-backup">Fechar</button></div>
+  </div>
+</div>
+
+<!-- Modal: Dashboard -->
+<div class="modal-overlay" id="modal-dashboard">
+  <div class="modal-content dash-modal">
+    <h3>📊 Dashboard Geral</h3>
+    <div class="dash-summary" id="dash-summary"></div>
+    <div class="dash-grid">
+      <div class="dash-chart-box">
+        <h4>Status Geral</h4>
+        <canvas id="chart-status"></canvas>
+        <div class="dash-legend" id="legend-status"></div>
+      </div>
+      <div class="dash-chart-box">
+        <h4>Por Setor</h4>
+        <canvas id="chart-sectors"></canvas>
+      </div>
+    </div>
+    <div class="dash-section">
+      <h4>📋 Detalhamento por Setor</h4>
+      <div id="dash-sector-table"></div>
+    </div>
+    <div class="dash-section">
+      <h4>🔴 Top Treinamentos Vencidos</h4>
+      <div id="dash-top-vencidos"></div>
+    </div>
+    <div class="form-actions"><button class="btn-ghost" id="btn-close-dashboard">Fechar</button></div>
+  </div>
+</div>
+
+<!-- Modal: Treinamento em Lote -->
+<div class="modal-overlay" id="modal-batch">
+  <div class="modal-content" style="width:580px;max-height:90vh;overflow-y:auto;">
+    <h3>Treinamento em Lote</h3>
+    <p class="modal-note">Um treinamento, uma data, vários colaboradores.</p>
+    <div class="form-grid">
+      <div class="field"><label>Treinamento</label><select id="batch-treino"></select></div>
+      <div class="field"><label>Data de Realização</label><input type="text" id="batch-data" class="date-mask" placeholder="dd/mm/20aa" maxlength="10"></div>
+    </div>
+    <div class="field"><label>Validade (meses)</label><input type="number" id="batch-meses" value="12" min="1"></div>
+    <div class="field">
+      <label>Selecionar Colaboradores</label>
+      <div class="batch-search-wrap"><input type="text" id="batch-search" placeholder="Buscar colaborador..."></div>
+      <div class="batch-select-actions">
+        <button type="button" class="btn-ghost mini-btn" id="batch-select-all">Selecionar todos</button>
+        <button type="button" class="btn-ghost mini-btn" id="batch-deselect-all">Desmarcar todos</button>
+      </div>
+      <div class="batch-col-list" id="batch-col-list"></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn-primary" id="batch-save">Aplicar em Lote</button>
+      <button class="btn-ghost" id="btn-cancel-batch">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Action Feed Chat -->
+<div class="action-feed-chat" id="action-feed-chat">
+  <div class="af-chat-header">
+    <span>📋 Atualizações</span>
+    <button class="af-chat-close" id="af-chat-close" type="button">✕</button>
+  </div>
+  <div class="af-chat-body" id="af-chat-body"></div>
+</div>
+
+<!-- Toast de mudanças (aparece 10s e some) -->
+<div class="af-toast-container" id="af-toast-container"></div>
+
+<!-- FAB Buttons -->
+<div class="fab-wrap">
+  <button class="fab-chat" id="fab-chat" title="Atualizações">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+    <span class="fab-badge-count" id="fab-chat-badge" style="display:none;">0</span>
+  </button>
+  <button class="fab-new" id="fab-new" title="Novos Colaboradores">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+  </button>
+  <button class="fab-ignored" id="fab-ignored" title="Vencimentos Ignorados">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+  </button>
+  <button class="fab-db" id="fab-db" title="Banco de Treinamentos">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/></svg>
+  </button>
+</div>
+
+
+<!-- Supabase SDK -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+
+<!-- App Scripts -->
+<script src="seed-data.js"></script>
+<script src="auth.js"></script>
+<script src="storage.js"></script>
+<script src="state.js"></script>
+<script src="app.js"></script>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').then(reg => {
+      console.log('SW registered:', reg.scope);
+    }).catch(err => console.warn('SW failed:', err));
+  }
+</script>
+</body>
+</html>
